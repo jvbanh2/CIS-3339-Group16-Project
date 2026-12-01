@@ -1,0 +1,140 @@
+# AI Usage Log — CIS 3339 Data Platform (Group 16)
+
+This file is our running record of how we used AI tools on this project. It exists mainly to satisfy the Sprint 1 appendix requirement ("what AI tools you used, what you asked them, how you verified the output, and which decisions were actually made by the team"), and to make that information easy to pull into the Sprint 3 technical report without anyone having to reconstruct it from memory later.
+
+**Everyone adds their own entries under the task(s) they personally worked on.** Don't edit or delete someone else's entry — add yours below it. If you didn't use AI for a task, either skip that section or add a one-line "No AI used" note so it's clear it wasn't overlooked.
+
+---
+
+## Task ID reference
+
+| ID | Task | Sprint | Responsible role |
+| --- | --- | --- | --- |
+| F1 | Migrate the frontend to the Vue Composition API | Sprint 2 | Frontend Lead |
+| F2 | useApi composable + centralized API error handling | Sprint 2 | Frontend/State Lead |
+| F3 | Reusable DataTable component | Sprint 2 | Frontend Lead |
+| F4 | Session restore on refresh + editor-only route guards | Sprint 2 | Frontend/State Lead |
+| S1 | Security: auth middleware, roles, organization isolation | Sprint 2 (frontend) & Sprint 3 (complete) | Backend/Security Lead |
+| B1 | Event registration/deregistration business rules | Sprint 2 (frontend) & Sprint 3 (complete) | Backend/Data Lead |
+| B2 | Centralized Express error handling + health check | Sprint 3 | Backend/Security Lead |
+| D1 | Database initialization + seed data script | Sprint 3 | Backend/Data Lead |
+| D2 | Deployable frontend build | Sprint 2 (frontend) & Sprint 3 (finalized) | Deployment & Docs Lead |
+
+---
+
+## Sprint 1 — Functional Specification & Project Plan
+
+#### Emmanuel Bajimi
+
+- **Tool(s) used:** Claude
+- **What I asked it:** Build out the project scope and work breakdown doc — the five-role team structure, task-to-role assignments, and detailed task tables with acceptance criteria for every task, then later restructure it to nest the STUDENT-TASKS.md phase breakdown inside the existing sprint structure.
+- **What it produced:** The full WBS doc, including the role descriptions, the task tables, and a mapping table tying the granular phase breakdown to the sprint deliverables with a naming scheme to avoid ID collisions.
+- **How I verified it:** Checked the role assignments and task tables against the actual project requirements doc to make sure nothing was missed or misassigned.
+
+---
+
+## Sprint 2 — Frontend Implementation
+
+### F1 — Composition API migration
+
+#### Emmanuel Bajimi
+
+- **Tool(s) used:** Claude
+- **What I asked it:** Convert every Vue file from Options API to script setup, one group at a time, with no behavior changes.
+- **What it produced:** Composition API versions of all 14 files, same props/validation/behavior as before.
+- **How I verified it:** Reviewed each file for leftover Options API code, then confirmed the app still ran cleanly.
+
+### F2 — useApi composable & centralized error handling
+
+#### Emmanuel Bajimi
+
+- **Tool(s) used:** Claude
+- **What I asked it:** Build the useApi composable and one Axios interceptor to replace all the scattered try/catch error handling.
+- **What it produced:** composables/useApi.js, the interceptor in api.js, and loading/error states on the list views and dashboard.
+- **How I verified it:** Checked that the old try/catch blocks were gone and the app still rendered correctly.
+
+### F3 — Reusable DataTable component
+
+#### [Your Name]
+
+- **Tool(s) used:**
+- **What I asked it:**
+- **What it produced:**
+- **How I verified it:**
+
+### F4 — Session restore & editor-only route guards
+
+#### [Your Name]
+
+- **Tool(s) used:**
+- **What I asked it:**
+- **What it produced:**
+- **How I verified it:**
+
+### D2 — Deployable frontend build
+
+#### [Your Name]
+
+- **Tool(s) used:**
+- **What I asked it:**
+- **What it produced:**
+- **How I verified it:**
+
+### S1 / B1 — Frontend-side behavior and mocked API contracts
+
+#### [Your Name]
+
+- **Tool(s) used:**
+- **What I asked it:**
+- **What it produced:**
+- **How I verified it:**
+
+---
+
+## Sprint 3 — Integrated Backend, Database, Security, Deployment
+
+### S1 — Auth middleware, roles, organization isolation
+
+#### [Your Name]
+
+- **Tool(s) used:**
+- **What I asked it:**
+- **What it produced:**
+- **How I verified it:**
+
+### B1 — Event registration business rules
+
+#### [Your Name]
+
+- **Tool(s) used:**
+- **What I asked it:**
+- **What it produced:**
+- **How I verified it:**
+
+### B2 — Centralized error handling & health check
+
+#### [Your Name]
+
+- **Tool(s) used:**
+- **What I asked it:**
+- **What it produced:**
+- **How I verified it:**
+
+### D1 — Database initialization & seed data
+
+#### [Your Name]
+
+- **Tool(s) used:**
+- **What I asked it:**
+- **What it produced:**
+- **How I verified it:**
+
+### D2 — Deployment (finalized)
+
+#### [Your Name]
+
+- **Tool(s) used:**
+- **What I asked it:**
+- **What it produced:**
+- **How I verified it:**
+
