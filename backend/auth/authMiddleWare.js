@@ -1,3 +1,4 @@
-// S1: kept as an alias so existing imports (clients, services, and B1's
-// events.js) keep working. The real logic now lives in requireAuth.js.
+// Backward-compatible alias only: it exports the same function as requireAuth.js.
+// All routes now import requireAuth directly; this file stays so any older
+// imports of authMiddleWare (e.g. on teammates' branches) keep working.
 module.exports = require('./requireAuth');

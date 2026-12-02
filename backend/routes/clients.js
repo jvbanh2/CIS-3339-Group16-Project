@@ -16,7 +16,6 @@ const { HttpError } = require('../middleware/errorHandler');
 
 // importing data model schemas
 const { clients, events } = require('../models/models');
-const { ObjectId } = require('mongodb');
 
 // API Endpoint to Get all clients (of the user's org)
 router.get('/', requireAuth, async (req, res, next) => {
@@ -88,7 +87,8 @@ router.put('/update/:id', requireAuth, requireRole('editor'), async (req, res, n
   try {
     const updated = await clients.findOneAndUpdate(
       withOrg({ _id: req.params.id }, req, 'orgs'),
-      safeBody(req.body) // can't change _id, orgs, or use $operators
+      safeBody(req.body), // can't change _id, orgs, or use $operators
+      { runValidators: true } // blanking a required field -> 400
     );
     if (!updated) throw new HttpError(404, 'Client not found.');
     res.status(201).send('Client updated successfully');

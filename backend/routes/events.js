@@ -126,7 +126,8 @@ router.put("/update/:id", requireAuth, requireRole("editor"), async (req, res, n
   try {
     const updated = await events.findOneAndUpdate(
       withOrg({ _id: req.params.id }, req),
-      safeBody(req.body, ["attendees"])
+      safeBody(req.body, ["attendees"]),
+      { runValidators: true } // blanking a required field -> 400
     );
     if (!updated) throw new HttpError(404, "Event not found");
     res.status(200).send("Event updated successfully");

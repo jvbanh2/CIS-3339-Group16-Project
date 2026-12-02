@@ -70,7 +70,8 @@ router.put('/update/:id', requireAuth, requireRole('editor'), async (req, res, n
   try {
     const updated = await services.findOneAndUpdate(
       withOrg({ _id: req.params.id }, req),
-      safeBody(req.body)
+      safeBody(req.body),
+      { runValidators: true } // blanking a required field -> 400
     );
     if (!updated) throw new HttpError(404, 'Service not found.');
     res.status(201).send('Service updated successfully');
