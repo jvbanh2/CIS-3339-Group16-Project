@@ -12,12 +12,16 @@ require('dotenv').config(); //require the dotenv
 // creates a new instance of express application
 const app = express();
 
-// add cors header to the server
-app.use(
-  cors({
-    origin: '*'
-  })
-);
+// S1: CORS locked to the one frontend origin in .env (e.g. http://localhost:5173).
+// If CORS_ORIGIN is missing, no browser origin is allowed (fail closed).
+const corsOrigin = (process.env.CORS_ORIGIN || '').trim().replace(/\/$/, '');
+if (!corsOrigin) {
+  console.warn(
+    'WARNING: CORS_ORIGIN is not set in backend/.env. Browser requests from the ' +
+      'frontend will be blocked. For local development set CORS_ORIGIN=http://localhost:5173'
+  );
+}
+app.use(cors({ origin: corsOrigin || false }));
 
 // suppress mongoose warning to prepare for new version
 mongoose.set('strictQuery', false);
