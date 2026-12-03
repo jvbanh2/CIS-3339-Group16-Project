@@ -55,21 +55,21 @@ This file is our running record of how we used AI tools on this project. It exis
 
 ### F3 — Reusable DataTable component
 
-#### [Your Name]
+#### Andrews Baah
 
-- **Tool(s) used:**
-- **What I asked it:**
-- **What it produced:**
-- **How I verified it:**
+- **Tool(s) used:** Claude
+- **What I asked it:**  Build a reusable DataTable component with sorting, pagination, and an empty state, and swap it into the client, event, and service list pages. 
+- **What it produced:** components/DataTable.vue and updated findclient.vue, findevents.vue, and findservice.vue that use it.
+- **How I verified it:** Ran the app and tested sorting, paging, search, and the empty state on each list page, fixing issues as they came up.
 
 ### F4 — Session restore & editor-only route guards
 
-#### [Your Name]
+#### Andrews Baah 
 
-- **Tool(s) used:**
-- **What I asked it:**
-- **What it produced:**
-- **How I verified it:**
+- **Tool(s) used:** Claude
+- **What I asked it:** Restore the login session on page refresh from a valid stored token and block non-editors from editor-only routes.
+- **What it produced:** A restoreSession() action in loggedInUser.js called from main.js, plus requiresEditor route meta and a global navigation guard in router/index.js.
+- **How I verified it:** Ran the app and checked that refreshing kept me logged in, a bad token logged me out cleanly, and a viewer was redirected from the editor URLs.
 
 ### D2 — Deployable frontend build
 
