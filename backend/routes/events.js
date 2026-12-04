@@ -2,122 +2,105 @@
 const express = require("express");
 const router = express.Router();
 
-const org = process.env.ORG_ID;
-
-// Middleware for authorization. For API calls that require authorization, this middleware checks if the header of API calls have a valid security token. If no security token or invalid security token, then the API call is not made.
-const authMiddleWare = require("../auth/authMiddleWare");
+// S1: requireAuth checks the JWT; requireRole('editor') guards every write;
+// withOrg adds the user's org to every query; safeBody/escapeRegex clean user
+// input; HttpError sends 404/409 through the B2 error handler
+const requireAuth = require("../auth/requireAuth");
 const requireRole = require("../auth/requireRole");
+const withOrg = require("../auth/withOrg");
+const { safeBody, escapeRegex } = require("../auth/sanitize");
+const { HttpError } = require("../middleware/errorHandler");
 
 // importing data model schemas
 const { events, clients } = require("../models/models");
 
 // API endpoint to get all events for org
-router.get("/", authMiddleWare, (req, res, next) => {
-  events
-    .find({ org: org }, (error, data) => {
-      if (error) {
-        return next(error);
-      } else {
-        return res.json(data);
-      }
-    })
-    // sort by date descending
-    .sort({ date: -1 });
+router.get("/", requireAuth, async (req, res, next) => {
+  try {
+    // sort by date descending (awaiting the query makes the sort actually apply)
+    res.json(await events.find(withOrg({}, req)).sort({ date: -1 }));
+  } catch (err) {
+    next(err);
+  }
 });
 
 // API endpoint to GET single event by ID
-router.get("/id/:id", authMiddleWare, (req, res, next) => {
-  events.findOne({ _id: req.params.id, org: org }, (error, data) => {
-    if (error) {
-      return next(error);
-    } else if (!data) {
-      res.status(400).send("Event not found");
-    } else {
-      res.json(data);
-    }
-  });
+router.get("/id/:id", requireAuth, async (req, res, next) => {
+  try {
+    const event = await events.findOne(withOrg({ _id: req.params.id }, req));
+    if (!event) throw new HttpError(404, "Event not found");
+    res.json(event);
+  } catch (err) {
+    next(err);
+  }
 });
 
 // API endpoint to GET events based on search query
 // Ex: '...?name=Food&searchBy=name'
-router.get("/search/", authMiddleWare, (req, res, next) => {
-  const dbQuery = { org: org };
-  switch (req.query.searchBy) {
-    case "name":
-      dbQuery.name = { $regex: `${req.query.name}`, $options: "i" };
-      break;
-    case "date":
-      dbQuery.date = req.query.eventDate;
-      break;
-    default:
-      return res.status(400).send("invalid searchBy");
-  }
-  events.find(dbQuery, (error, data) => {
-    if (error) {
-      return next(error);
-    } else {
-      res.json(data);
+router.get("/search/", requireAuth, async (req, res, next) => {
+  try {
+    const filter = {};
+    switch (req.query.searchBy) {
+      case "name":
+        filter.name = { $regex: escapeRegex(req.query.name), $options: "i" };
+        break;
+      case "date":
+        // only plain text, never an object like { "$gt": "" }
+        if (typeof req.query.eventDate !== "string") {
+          throw new HttpError(400, "Invalid value for date");
+        }
+        filter.date = req.query.eventDate;
+        break;
+      default:
+        throw new HttpError(400, "invalid searchBy");
     }
-  });
+    res.json(await events.find(withOrg(filter, req)));
+  } catch (err) {
+    next(err);
+  }
 });
 
 // API endpoint to GET events for which a client is signed up
-router.get("/client/:id", authMiddleWare, (req, res, next) => {
-  events.find({ attendees: req.params.id, org: org }, (error, data) => {
-    if (error) {
-      return next(error);
-    } else {
-      res.json(data);
-    }
-  });
+router.get("/client/:id", requireAuth, async (req, res, next) => {
+  try {
+    res.json(await events.find(withOrg({ attendees: req.params.id }, req)));
+  } catch (err) {
+    next(err);
+  }
 });
 
 // API endpoint to GET events for which a client is not signed up
-router.get(
-  "/client/:id/not-registered",
-  authMiddleWare,
-  async (req, res, next) => {
-    try {
-      const eventsNotRegistered = await events.find({
-        attendees: { $nin: [req.params.id] },
-        org: org,
-      });
-      res.json(eventsNotRegistered);
-    } catch (error) {
-      next(error);
-    }
+router.get("/client/:id/not-registered", requireAuth, async (req, res, next) => {
+  try {
+    const eventsNotRegistered = await events.find(
+      withOrg({ attendees: { $nin: [req.params.id] } }, req)
+    );
+    res.json(eventsNotRegistered);
+  } catch (err) {
+    next(err);
   }
-);
+});
 
-// API endpoint to GET attendee details for an event
-router.get("/attendees/:id", authMiddleWare, (req, res, next) => {
-  events.findById(req.params.id, (error, event) => {
-    if (error) {
-      return next(error);
-    } else {
-      if (!event)
-        res.status(400).send("Event not found")
-      else {
-        const attendeeIds = event.attendees.map((attendee) =>
-          attendee.toString()
-        );
-        clients.find({ _id: { $in: attendeeIds } }, (error, clients) => {
-          if (error) {
-            return next(error);
-          } else {
-            res.json(clients);
-          }
-        });
-      }
-    };
-  });
+// API endpoint to GET attendee details for an event (event and clients both
+// restricted to the user's org)
+router.get("/attendees/:id", requireAuth, async (req, res, next) => {
+  try {
+    const event = await events.findOne(withOrg({ _id: req.params.id }, req));
+    if (!event) throw new HttpError(404, "Event not found");
+    const attendees = await clients.find(
+      withOrg({ _id: { $in: event.attendees } }, req, "orgs")
+    );
+    res.json(attendees);
+  } catch (err) {
+    next(err);
+  }
 });
 
 // API endpoint to GET all events for a given service
-router.get("/service/:id", authMiddleWare, async (req, res, next) => {
+router.get("/service/:id", requireAuth, async (req, res, next) => {
   try {
     const eventsWithService = await events
-      .find({ services: { $in: [req.params.id] }, org: org })
+      .find(withOrg({ services: { $in: [req.params.id] } }, req))
       .select({ _id: 1, name: 1, date: 1, address: { line1: 1 } })
       .lean();
     res.json(eventsWithService);
@@ -126,38 +109,37 @@ router.get("/service/:id", authMiddleWare, async (req, res, next) => {
   }
 });
 
-// API endpoint to POST new event
-router.post("/", authMiddleWare, (req, res, next) => {
-  const newEvent = req.body;
-  newEvent.org = org;
-  events.create(newEvent, (error, data) => {
-    if (error) {
-      return next(error);
-    } else {
-      res.status(200).send("New event created successfully");
-    }
-  });
+// API endpoint to POST new event (editors only). attendees can't be set here:
+// registration only happens through B1's /register endpoint.
+router.post("/", requireAuth, requireRole("editor"), async (req, res, next) => {
+  try {
+    await events.create(withOrg(safeBody(req.body, ["attendees"]), req));
+    res.status(200).send("New event created successfully");
+  } catch (err) {
+    next(err);
+  }
 });
 
-// API endpoint to PUT -> update event
-router.put("/update/:id", authMiddleWare, (req, res, next) => {
-  events.findOneAndUpdate(
-    { _id: req.params.id, org: org },
-    req.body,
-    (error, data) => {
-      if (error) {
-        return next(error);
-      } else {
-        res.status(200).send("Event updated successfully");
-      }
-    }
-  );
+// API endpoint to PUT -> update event (editors only, own org only).
+// attendees are ignored here so B1's register/deregister rules can't be bypassed.
+router.put("/update/:id", requireAuth, requireRole("editor"), async (req, res, next) => {
+  try {
+    const updated = await events.findOneAndUpdate(
+      withOrg({ _id: req.params.id }, req),
+      safeBody(req.body, ["attendees"]),
+      { runValidators: true } // blanking a required field -> 400
+    );
+    if (!updated) throw new HttpError(404, "Event not found");
+    res.status(200).send("Event updated successfully");
+  } catch (err) {
+    next(err);
+  }
 });
 
 // B1: Event registration rules
 // Registrations are stored in each event's `attendees` array (client ids).
 // Both endpoints:
-//   - require a logged-in editor (authMiddleWare + requireRole('editor'))
+//   - require a logged-in editor (requireAuth + requireRole('editor'))
 //   - return 404 if the event or client doesn't exist or belongs to another org
 //   - never create duplicates or crash on repeat calls
 
@@ -165,13 +147,14 @@ router.put("/update/:id", authMiddleWare, (req, res, next) => {
 // so it's treated as "not found" instead of causing a 500 error.
 const isValidId = (id) => typeof id === "string" && /^[a-f0-9]{24}$/i.test(id);
 
-// Looks up the event and client, both restricted to this backend's org.
+// Looks up the event and client, both restricted to the logged-in user's org
+// (S1: org from the JWT via withOrg instead of ORG_ID).
 // Returns null if either is missing, invalid, or in a different org.
-async function findEventAndClient(eventId, clientId) {
+async function findEventAndClient(req, eventId, clientId) {
   if (!isValidId(eventId) || !isValidId(clientId)) return null;
   const [event, client] = await Promise.all([
-    events.findOne({ _id: eventId, org: org }),
-    clients.findOne({ _id: clientId, orgs: org })
+    events.findOne(withOrg({ _id: eventId }, req)),
+    clients.findOne(withOrg({ _id: clientId }, req, "orgs"))
   ]);
   if (!event || !client) return null;
   return { event, client };
@@ -181,18 +164,18 @@ async function findEventAndClient(eventId, clientId) {
 // Ex: PUT /events/register?event=<eventId>&client=<clientId>
 router.put(
   "/register",
-  authMiddleWare,
+  requireAuth,
   requireRole("editor"),
   async (req, res, next) => {
     try {
       const { event: eventId, client: clientId } = req.query;
-      if (!(await findEventAndClient(eventId, clientId))) {
+      if (!(await findEventAndClient(req, eventId, clientId))) {
         return res.status(404).json({ error: "Client or event not found" });
       }
       // Single atomic update: only adds the client if they aren't already in
       // attendees, so two requests at once still can't create a duplicate.
       const result = await events.updateOne(
-        { _id: eventId, org: org, attendees: { $ne: clientId } },
+        withOrg({ _id: eventId, attendees: { $ne: clientId } }, req),
         { $addToSet: { attendees: clientId } }
       );
       if (result.modifiedCount === 0) {
@@ -209,16 +192,16 @@ router.put(
 // Ex: PUT /events/deregister?event=<eventId>&client=<clientId>
 router.put(
   "/deregister",
-  authMiddleWare,
+  requireAuth,
   requireRole("editor"),
   async (req, res, next) => {
     try {
       const { event: eventId, client: clientId } = req.query;
-      if (!(await findEventAndClient(eventId, clientId))) {
+      if (!(await findEventAndClient(req, eventId, clientId))) {
         return res.status(404).json({ error: "Client or event not found" });
       }
       const result = await events.updateOne(
-        { _id: eventId, org: org },
+        withOrg({ _id: eventId }, req),
         { $pull: { attendees: clientId } }
       );
       if (result.modifiedCount === 0) {
@@ -231,48 +214,33 @@ router.put(
   }
 );
 
-// API endpoint to hard DELETE event by ID
-router.delete("/:id", authMiddleWare, (req, res, next) => {
-  events.findOne({ _id: req.params.id, org: org }, (error, data) => {
-    if (error) {
-      return next(error);
-    } else if (!data) {
-      res.status(400).send("Event not found");
-    } else {
-      // only delete event if no clients are signed up
-      if (data.attendees.length === 0) {
-        events.findOneAndDelete(
-          { _id: req.params.id, org: org },
-          (error, data) => {
-            if (error) {
-              return next(error);
-            } else if (!data) {
-              res.status(400).send("Event not found");
-            } else {
-              res.status(200).send("Event deleted successfully");
-            }
-          }
-        );
-      } else {
-        res.status(400).send("Event has attendees and can't be deleted.");
-      }
+// API endpoint to hard DELETE event by ID (editors only, own org only)
+router.delete("/:id", requireAuth, requireRole("editor"), async (req, res, next) => {
+  try {
+    const event = await events.findOne(withOrg({ _id: req.params.id }, req));
+    if (!event) throw new HttpError(404, "Event not found");
+    // only delete event if no clients are signed up
+    if (event.attendees.length > 0) {
+      throw new HttpError(409, "Event has attendees and can't be deleted.");
     }
-  });
+    await events.findOneAndDelete(withOrg({ _id: event._id }, req));
+    res.status(200).send("Event deleted successfully");
+  } catch (err) {
+    next(err);
+  }
 });
 
-// GET event attendance for the past two months for dashboard
-router.get("/attendance", (req, res, next) => {
-  const twoMonthsAgo = new Date();
-  twoMonthsAgo.setMonth(twoMonthsAgo.getMonth() - 2);
-  events
-    .find({ org: org, date: { $gte: twoMonthsAgo } }, (error, data) => {
-      if (error) {
-        return next(error);
-      } else {
-        res.json(data);
-      }
-    })
-    .sort({ date: 1 });
+// GET event attendance for the past two months for dashboard (own org only; viewers allowed)
+router.get("/attendance", requireAuth, async (req, res, next) => {
+  try {
+    const twoMonthsAgo = new Date();
+    twoMonthsAgo.setMonth(twoMonthsAgo.getMonth() - 2);
+    res.json(
+      await events.find(withOrg({ date: { $gte: twoMonthsAgo } }, req)).sort({ date: 1 })
+    );
+  } catch (err) {
+    next(err);
+  }
 });
 
 module.exports = router;
