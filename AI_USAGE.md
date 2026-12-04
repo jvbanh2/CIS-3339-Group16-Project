@@ -55,21 +55,21 @@ This file is our running record of how we used AI tools on this project. It exis
 
 ### F3 — Reusable DataTable component
 
-#### [Your Name]
+#### Andrews Baah
 
-- **Tool(s) used:**
-- **What I asked it:**
-- **What it produced:**
-- **How I verified it:**
+- **Tool(s) used:** Claude
+- **What I asked it:**  Build a reusable DataTable component with sorting, pagination, and an empty state, and swap it into the client, event, and service list pages. 
+- **What it produced:** components/DataTable.vue and updated findclient.vue, findevents.vue, and findservice.vue that use it.
+- **How I verified it:** Ran the app and tested sorting, paging, search, and the empty state on each list page, fixing issues as they came up.
 
 ### F4 — Session restore & editor-only route guards
 
-#### [Your Name]
+#### Andrews Baah 
 
-- **Tool(s) used:**
-- **What I asked it:**
-- **What it produced:**
-- **How I verified it:**
+- **Tool(s) used:** Claude
+- **What I asked it:** Restore the login session on page refresh from a valid stored token and block non-editors from editor-only routes.
+- **What it produced:** A restoreSession() action in loggedInUser.js called from main.js, plus requiresEditor route meta and a global navigation guard in router/index.js.
+- **How I verified it:** Ran the app and checked that refreshing kept me logged in, a bad token logged me out cleanly, and a viewer was redirected from the editor URLs.
 
 ### D2 — Deployable frontend build
 
@@ -104,12 +104,12 @@ This file is our running record of how we used AI tools on this project. It exis
 
 ### B1 — Event registration business rules
 
-#### [Your Name]
+#### David Vaughan
 
-- **Tool(s) used:**
-- **What I asked it:**
-- **What it produced:**
-- **How I verified it:**
+- **Tool(s) used:** Claude
+- **What I asked it:**  I asked it to review the existing register and deregister endpoints in backend/routes/events.js against the B1 requirements in our scope document, and to help me rewrite them to meet those rules.
+- **What it produced:** It produced a list of gaps in the original code: no organization check, a 400 error on duplicate registrations, no "Not registered" response, and no role check. It also produced rewritten endpoints.
+- **How I verified it:** I reviewed the code, committed it, and tested it locally against the db:init seed data. I also tested it in Postman where a repeat registration returned "Already registered" with no duplicate, a viewer got 403, no token got 401, another organization's event got 404, and a repeat deregistration returned "Not registered." 
 
 ### B2 — Centralized error handling & health check
 
@@ -122,12 +122,12 @@ This file is our running record of how we used AI tools on this project. It exis
 
 ### D1 — Database initialization & seed data
 
-#### [Your Name]
+#### David Vaughan
 
-- **Tool(s) used:**
-- **What I asked it:**
-- **What it produced:**
-- **How I verified it:**
+- **Tool(s) used:** Claude
+- **What I asked it:** I asked it to write a script based on our existing Mongoose models that meets the D1 requirements. The script needed to create the organization matching ORG_ID, the viewer and editor demo accounts with bcrypt-hashed passwords, sample clients, services, and events with registrations, and the indexes the app needs. It also had to be safe to run more than once and stop with a clear error when settings are wrong.
+- **What it produced:** It produced backend/scripts/dbInit.js, the db:init command in package.json and both .env files. It also recommended removing create_hash.js, and it seeded a second test organization so organization isolation can be checked.
+- **How I verified it:** I ran npm run db:init twice and got the same record counts both times, so no duplicates were created. Then I started the backend and frontend and logged in as both user/user and admin/admin. The dashboard showed the seeded events and attendance, and the test organization's event did not appear.
 
 ### D2 — Deployment (finalized)
 
