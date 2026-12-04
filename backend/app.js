@@ -50,12 +50,11 @@ app.listen(PORT, () => {
   console.log(`Server listening on port ${PORT}`);
 });
 
-// error handler
-app.use(function (err, req, res, next) {
-  // logs error and error code to console
-  console.error(err.message, req);
-  if (!err.statusCode) {
-    err.statusCode = 500;
-  }
-  res.status(err.statusCode).send(err.message);
-});
+// B2: public health check (no login); must stay above the 404 handler below
+app.use('/health', require('./routes/health'));
+
+// B2: after all routes -- unknown URLs get a JSON 404, then one error handler
+// turns every error into { "error": "..." } (no stack traces or Mongo details)
+const { notFoundHandler, errorHandler } = require('./middleware/errorHandler');
+app.use(notFoundHandler);
+app.use(errorHandler);
