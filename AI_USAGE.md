@@ -95,12 +95,13 @@ This file is our running record of how we used AI tools on this project. It exis
 
 ### S1 — Auth middleware, roles, organization isolation
 
-#### [Your Name]
+#### Katherine Delgado
 
-- **Tool(s) used:**
-- **What I asked it:**
-- **What it produced:**
-- **How I verified it:**
+- **Tool(s) used:** Claude: one chat to explain concepts (middleware, JWTs, CORS, Git branching), help me weigh each design decision, and review plans and diffs; a separate coding session working in a private sandbox copy of the repo with no GitHub access; and a third session for an independent review.
+- **What I asked it:** Find which client/event/service routes were missing auth, editor checks, or org filtering; propose a plan for each piece (login fix, requireAuth, withOrg, route updates, CORS); and write the code for each piece only after I approved its plan. Later, review the finished code against the README rubric.
+- **What it produced:** The login changes (orgId in the token, one failed-login message, equal timing for wrong username vs. password), requireAuth, withOrg, sanitize.js, the updated client/event/service/dashboard routes, and the CORS lockdown. B1's requireRole was reused unchanged.
+- **How I verified it:** Ran each section's tests myself against a local seeded MongoDB (final run 71/71 passing: viewers get 403 on writes, other-org records return 404, logged-out requests get 401, seed data unchanged). Read every diff before committing and copied the tested files into my branch myself. The independent review found no cross-org leaks; I fixed the findings that mattered (update validation, /org error shape) and documented the rest as known limitations.
+- **Decisions I made:** withOrg maps the token's org onto the existing org/orgs fields instead of renaming database fields; failed login stays 400 so the frontend's 401 logout isn't triggered; malformed or other-org IDs return 404; delete conflicts return 409; CORS fails closed if CORS_ORIGIN is missing; dashboard routes require login; backend merge order D1 → B1 → B2 → S1.
 
 ### B1 — Event registration business rules
 
@@ -113,12 +114,13 @@ This file is our running record of how we used AI tools on this project. It exis
 
 ### B2 — Centralized error handling & health check
 
-#### [Your Name]
+#### Katherine Delgado
 
-- **Tool(s) used:**
-- **What I asked it:**
-- **What it produced:**
-- **How I verified it:**
+- **Tool(s) used:** Claude (same setup as S1).
+- **What I asked it:** Plan and write one Express error handler that always returns { "error": "..." } and a public GET /health, writing each only after I approved the plan.
+- **What it produced:** middleware/errorHandler.js (HttpError class, JSON 404 for unknown URLs, 400/404/500 mapping, no stack traces or Mongo details in responses), routes/health.js, and the app.js registration.
+- **How I verified it:** Tested validation → 400, malformed JSON → 400, bad ID → 404, unknown URL → 404, and an unexpected error → 500, all in the same JSON shape. Tested /health returning 200, then 503 after stopping MongoDB, then 200 again after restarting it without restarting the server.
+- **Decisions I made:** /health returns 503 when the database is down; malformed IDs return 404; removed the old handler's logging of the full request (which included the auth token); kept app.js changes minimal to avoid merge conflicts.
 
 ### D1 — Database initialization & seed data
 
